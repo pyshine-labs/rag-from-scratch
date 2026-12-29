@@ -6,6 +6,7 @@ Run: python tests/test_rag.py
 
 import sys
 import os
+import pytest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from tests.framework import test, run, assert_equal, assert_true, assert_false, assert_in, assert_raises
@@ -318,6 +319,25 @@ def test_hashing_embed_basic():
     he = HashingEmbed(n_features=16)
     vec = he.transform_one("hello world")
     assert_equal(len(vec), 16)
+
+
+def test_euclidean_distance_same_dimensions():
+    assert euclidean_distance([0, 0], [3, 4]) == 5.0
+
+
+def test_euclidean_distance_different_dimensions():
+    with pytest.raises(ValueError):
+        euclidean_distance([1, 2, 3], [4, 5])
+
+
+def test_euclidean_distance_empty_vectors():
+    assert euclidean_distance([], []) == 0.0
+
+
+def test_euclidean_similarity_dimension_mismatch():
+    with pytest.raises(ValueError):
+        euclidean_similarity([1, 2], [1, 2, 3])
+
 
 
 @test

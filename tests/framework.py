@@ -16,6 +16,8 @@ def test(func: Callable) -> Callable:
     _tests.append({"name": func.__name__, "func": func})
     return func
 
+test.__test__ = False
+
 
 def run() -> None:
     """Run all registered tests."""
