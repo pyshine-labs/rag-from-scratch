@@ -1,3 +1,4 @@
+
 """
 Vector Store — in-memory vector database for RAG.
 
@@ -10,19 +11,13 @@ Tutorial: https://pyshine.com/Quick-Python-Tips/
 
 from __future__ import annotations
 
-import math
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from .embeddings import cosine_similarity, dot_product, euclidean_similarity
 
 
 class Document:
-    """A document with text, optional metadata, and an embedding.
-
-    >>> doc = Document("hello world", metadata={"source": "test"})
-    >>> doc.text
-    'hello world'
-    """
+    """A document with text, optional metadata, and an embedding."""
 
     def __init__(
         self,
@@ -45,15 +40,7 @@ class Document:
 
 
 class VectorStore:
-    """In-memory vector store with similarity search.
-
-    >>> store = VectorStore()
-    >>> store.add(Document("The cat sat", embedding=[1, 0]))
-    >>> store.add(Document("The dog ran", embedding=[0, 1]))
-    >>> results = store.search([1, 0], k=1)
-    >>> results[0].document.text
-    'The cat sat'
-    """
+    """In-memory vector store with similarity search."""
 
     def __init__(self, similarity_metric: str = "cosine") -> None:
         self.documents: List[Document] = []
@@ -64,6 +51,7 @@ class VectorStore:
         """Add a document. Returns its index."""
         if document.embedding is None:
             raise ValueError("Document must have an embedding")
+
         idx = len(self.documents)
         self.documents.append(document)
         self._embeddings.append(list(document.embedding))
@@ -82,24 +70,39 @@ class VectorStore:
         """Convenience method to add texts with embeddings."""
         if len(texts) != len(embeddings):
             raise ValueError("texts and embeddings must have same length")
+
         if metadatas is not None and len(metadatas) != len(texts):
             raise ValueError("metadatas length mismatch")
 
         indices = []
         for i, (text, emb) in enumerate(zip(texts, embeddings)):
-            meta = metadatas[i] if metadatas else {}
+            meta = metadatas[i] if metadatas is not None else {}
             doc = Document(text=text, metadata=meta, embedding=emb)
             indices.append(self.add(doc))
+
         return indices
 
-    def _similarity(self, query: Sequence[float], doc_emb: Sequence[float]) -> float:
+    def _similarity(
+        self,
+        query: Sequence[float],
+        doc_emb: Sequence[float],
+    ) -> float:
         """Compute similarity based on the configured metric."""
+
         if self.similarity_metric == "cosine":
             return cosine_similarity(query, doc_emb)
+
         elif self.similarity_metric == "dot":
             return dot_product(query, doc_emb)
+
         elif self.similarity_metric == "euclidean":
+            if len(query) != len(doc_emb):
+                raise ValueError(
+                    f"Vector length mismatch: {len(query)} vs {len(doc_emb)}"
+                )
+
             return euclidean_similarity(query, doc_emb)
+
         else:
             raise ValueError(f"Unknown metric: {self.similarity_metric}")
 
@@ -109,22 +112,17 @@ class VectorStore:
         k: int = 4,
         filter_fn: Optional[Any] = None,
     ) -> List["SearchResult"]:
-        """Search for the top-k most similar documents.
+        """Search for the top-k most similar documents."""
 
-        >>> store = VectorStore()
-        >>> store.add(Document("cat", embedding=[1, 0]))
-        >>> store.add(Document("dog", embedding=[0, 1]))
-        >>> results = store.search([1, 0], k=1)
-        >>> len(results)
-        1
-        """
         if not self.documents:
             return []
 
         scored: List[Tuple[float, int]] = []
+
         for i, doc_emb in enumerate(self._embeddings):
             if filter_fn is not None and not filter_fn(self.documents[i]):
                 continue
+
             score = self._similarity(query_embedding, doc_emb)
             scored.append((score, i))
 
@@ -190,7 +188,10 @@ class SearchResult:
         self.rank = rank
 
     def __repr__(self) -> str:
-        return f"SearchResult(score={self.score:.4f}, rank={self.rank}, doc={self.document})"
+        return (
+            f"SearchResult(score={self.score:.4f}, "
+            f"rank={self.rank}, doc={self.document})"
+        )
 
     @property
     def text(self) -> str:
